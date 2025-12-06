@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Command Center V5 (Auto-Save)</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --panel-bg: rgba(22, 27, 34, 0.95);
+            --border-color: #30363d;
+            --text-main: #e6edf3;
+            --text-muted: #8b949e;
+            --accent-green: #3fb950;
+            --accent-red: #f85149;
+            --accent-gold: #d29922;
+        }
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* --- 1. TICKER --- */
+        .ticker-wrap {
+            width: 100%;
+            background: #161b22;
+            border-bottom: 1px solid var(--border-color);
+            overflow: hidden;
+            white-space: nowrap;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 100;
+            padding: 8px 0;
+        }
+        .ticker { display: inline-block; animation: marquee 60s linear infinite; font-size: 0.8rem; color: var(--accent-gold); }
+        @keyframes marquee { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+
+        /* --- LAYOUT --- */
+        .main-container {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 20px;
+            width: 100%;
+            max-width: 1200px;
+            margin-top: 40px;
+        }
+        @media (max-width: 900px) { .main-container { grid-template-columns: 1fr; } }
+
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        /* --- LEFT PANEL --- */
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .badge { background: #238636; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.7rem; animation: pulse 2s infinite; }
+        
+        #price { font-size: 3.5rem; font-weight: 700; margin: 10px 0; }
+        #change-24h { display: inline-block; padding: 5px 12px; border-radius: 20px; font-size: 0.9rem; font-weight: bold; background: rgba(255,255,255,0.1); }
+        
+        .market-info-row { display: flex; justify-content: space-between; margin: 20px 0; padding: 15px; background: rgba(0,0,0,0.3); border-radius: 8px; font-size: 0.8rem; }
+        .info-label { color: var(--text-muted); display: block; margin-bottom: 5px; }
+
+        .chart-container { height: 250px; width: 100%; margin: 20px 0; }
+        
+        .history-section { height: 150px; overflow-y: auto; border-top: 1px solid var(--border-color); margin-top: 10px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+        th, td { padding: 8px; text-align: left; }
+        thead th { position: sticky; top: 0; background: #161b22; z-index: 1; border-bottom: 1px solid var(--border-color); }
+
+        /* --- RIGHT PANEL --- */
+        h2 { font-size: 1.2rem; margin-top: 0; color: var(--accent-gold); border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+        .top-coin-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #21262d; transition: background 0.2s; }
+        .top-coin-row:hover { background: rgba(255,255,255,0.05); }
+        .coin-name img { width: 20px; height: 20px; border-radius: 50%; vertical-align: middle; margin-right: 5px; }
+        
+        /* --- RESET BUTTON --- */
+        .reset-btn {
+            background: transparent; border: 1px solid var(--accent-red); color: var(--accent-red);
+            padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 0.7rem;
+            position: absolute; top: 20px; right: 90px;
+        }
+        .reset-btn:hover { background: var(--accent-red); color: white; }
+
+        /* UTILS */
+        .text-green { color: var(--accent-green); }
+        .text-red { color: var(--accent-red); }
+        .text-gray { color: var(--text-muted); }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+        ::-webkit-scrollbar { width: 6px; background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+    <div class="ticker-wrap">
+        <div class="ticker" id="trending-ticker">Loading Trends...</div>
+    </div>
+
+    <div class="main-container">
+        
+        <div class="panel">
+            <div class="header">
+                <span style="font-weight: bold; letter-spacing: 1px;">BTC/PHP TERMINAL</span>
+                <span class="badge">● LIVE</span>
+            </div>
+
+            <div style="text-align: center;">
+                <div id="price">Loading...</div>
+                <div id="change-24h" class="text-gray">--%</div>
+            </div>
+
+            <div class="market-info-row">
+                <div><span class="info-label">MARKET CAP</span><span id="mkt-cap" style="font-weight: bold;">--</span></div>
+                <div><span class="info-label">24H VOLUME</span><span id="vol-24h" style="font-weight: bold;">--</span></div>
+                <div><span class="info-label">SESSION HIGH</span><span id="session-high" class="text-green">--</span></div>
+            </div>
+
+            <div class="chart-container"><canvas id="myChart"></canvas></div>
+
+            <div class="history-section">
+                <table>
+                    <thead><tr><th>TIME</th><th>PRICE</th><th>MOVE</th></tr></thead>
+                    <tbody id="historyTableBody"></tbody>
+                </table>
+            </div>
+            
+            <button class="reset-btn" onclick="clearData()">🗑️ RESET DATA</button>
+        </div>
+
+        <div class="panel">
+            <h2>🏆 Top 10 Market Cap</h2>
+            <div id="top-coins-list">
+                <div style="text-align: center; padding: 20px; color: gray;">Loading...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BTC_API = 'https://api.coingecko.com/api/v3/coins/bitcoin?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false';
+        const TOP_10_API = 'https://api.coingecko.com/api/v3/coins/markets?vs_currency=php&order=market_cap_desc&per_page=10&page=1&sparkline=false';
+        const TRENDING_API = 'https://api.coingecko.com/api/v3/search/trending';
+
+        let lastPrice = 0;
+        let sessionHigh = 0;
+
+        // Check Notification Permission on Load
+        if (Notification.permission !== "granted") {
+            Notification.requestPermission();
+        }
+
+        // --- CHART SETUP ---
+        const ctx = document.getElementById('myChart').getContext('2d');
+        const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+        gradient.addColorStop(0, 'rgba(63, 185, 80, 0.2)');
+        gradient.addColorStop(1, 'rgba(63, 185, 80, 0)');
+
+        const myChart = new Chart(ctx, {
+            type: 'line',
+            data: { labels: [], datasets: [{ label: 'BTC', data: [], borderColor: '#3fb950', backgroundColor: gradient, borderWidth: 2, tension: 0.4, fill: true, pointRadius: 0 }] },
+            options: { responsive: true, maintainAspectRatio: false, scales: { x: { display: false }, y: { display: true, position: 'right', grid: { color: '#21262d' } } }, plugins: { legend: { display: false } }, animation: false }
+        });
+
+        // --- LOAD SAVED DATA (Local Storage) ---
+        function loadSavedData() {
+            const savedLabels = localStorage.getItem('chartLabels');
+            const savedData = localStorage.getItem('chartData');
+            const savedHistory = localStorage.getItem('historyHTML');
+            const savedHigh = localStorage.getItem('sessionHigh');
+
+            if (savedLabels && savedData) {
+                myChart.data.labels = JSON.parse(savedLabels);
+                myChart.data.datasets[0].data = JSON.parse(savedData);
+                myChart.update();
+            }
+            if (savedHistory) {
+                document.getElementById('historyTableBody').innerHTML = savedHistory;
+            }
+            if (savedHigh) {
+                sessionHigh = parseFloat(savedHigh);
+                document.getElementById('session-high').innerText = formatMoney(sessionHigh);
+            }
+        }
+
+        // --- MAIN UPDATE FUNCTION ---
+        async function updateDashboard() {
+            try {
+                const response = await fetch(BTC_API);
+                const data = await response.json();
+                
+                const currentPrice = data.market_data.current_price.php;
+                const change24h = data.market_data.price_change_percentage_24h;
+                const mktCap = data.market_data.market_cap.php;
+                const vol24h = data.market_data.total_volume.php;
+                const now = new Date().toLocaleTimeString('en-US', { hour12: false });
+
+                // UI Updates
+                document.getElementById('price').innerText = formatMoney(currentPrice);
+                document.getElementById('mkt-cap').innerText = "₱" + (mktCap / 1e9).toFixed(2) + " B";
+                document.getElementById('vol-24h').innerText = "₱" + (vol24h / 1e9).toFixed(2) + " B";
+
+                const changeEl = document.getElementById('change-24h');
+                changeEl.innerText = `${change24h > 0 ? '▲' : '▼'} ${change24h.toFixed(2)}%`;
+                changeEl.className = change24h >= 0 ? 'text-green' : 'text-red';
+
+                // Update Chart
+                myChart.data.labels.push(now);
+                myChart.data.datasets[0].data.push(currentPrice);
+                if (myChart.data.labels.length > 50) { myChart.data.labels.shift(); myChart.data.datasets[0].data.shift(); }
+                myChart.update();
+
+                // Session High Logic
+                if (currentPrice > sessionHigh) { 
+                    sessionHigh = currentPrice; 
+                    document.getElementById('session-high').innerText = formatMoney(sessionHigh);
+                    localStorage.setItem('sessionHigh', sessionHigh); // Save High
+                }
+
+                // History Log & Notification
+                if (lastPrice !== 0 && currentPrice !== lastPrice) {
+                    const diff = currentPrice - lastPrice;
+                    const row = `<tr><td class="text-gray">${now}</td><td>${formatMoney(currentPrice)}</td><td class="${diff > 0 ? 'text-green' : 'text-red'}">${diff > 0 ? '+' : ''}${formatMoney(diff)}</td></tr>`;
+                    
+                    const body = document.getElementById('historyTableBody');
+                    body.insertAdjacentHTML('afterbegin', row);
+                    if (body.childElementCount > 50) body.removeChild(body.lastChild);
+
+                    // --- DESKTOP NOTIFICATION TRIGGER ---
+                    if (Notification.permission === "granted") {
+                         // Simple Text Notification
+                         new Notification(`BTC Price Alert: ${formatMoney(currentPrice)}`, {
+                             body: `Movement: ${diff > 0 ? '+' : ''}${formatMoney(diff)}`,
+                             icon: 'https://assets.coingecko.com/coins/images/1/small/bitcoin.png'
+                         });
+                    }
+                }
+                lastPrice = currentPrice;
+
+                // --- SAVE TO STORAGE ---
+                localStorage.setItem('chartLabels', JSON.stringify(myChart.data.labels));
+                localStorage.setItem('chartData', JSON.stringify(myChart.data.datasets[0].data));
+                localStorage.setItem('historyHTML', document.getElementById('historyTableBody').innerHTML);
+
+            } catch (error) { console.error("BTC API Error:", error); }
+        }
+
+        // --- TOP 10 & TRENDING ---
+        async function updateTop10() {
+            try {
+                const response = await fetch(TOP_10_API);
+                const data = await response.json();
+                const container = document.getElementById('top-coins-list');
+                container.innerHTML = '';
+                data.forEach((coin, index) => {
+                    const changeColor = coin.price_change_percentage_24h >= 0 ? 'text-green' : 'text-red';
+                    container.innerHTML += `
+                        <div class="top-coin-row">
+                            <div class="coin-name"><span style="color:#8b949e; width:20px; display:inline-block;">${index + 1}</span><img src="${coin.image}"><span>${coin.symbol.toUpperCase()}</span></div>
+                            <div style="text-align:right"><div>${formatMoney(coin.current_price)}</div><span class="${changeColor}" style="font-size:0.8rem">${coin.price_change_percentage_24h.toFixed(2)}%</span></div>
+                        </div>`;
+                });
+            } catch (error) { console.error("Top 10 Error:", error); }
+        }
+
+        async function updateTrending() {
+            try {
+                const response = await fetch(TRENDING_API);
+                const data = await response.json();
+                const trends = data.coins.map(c => `🔥 ${c.item.symbol} #${c.item.market_cap_rank}`).join(' &nbsp;&nbsp;&nbsp;&nbsp; ');
+                document.getElementById('trending-ticker').innerHTML = trends + ' &nbsp;&nbsp;&nbsp;&nbsp; ' + trends;
+            } catch (error) { console.error("Trending Error:", error); }
+        }
+
+        function formatMoney(amount) { return amount.toLocaleString('en-PH', { style: 'currency', currency: 'PHP', minimumFractionDigits: 2 }); }
+        
+        // Reset Function
+        function clearData() {
+            if(confirm("Delete all history and reset chart?")) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+
+        // --- INIT ---
+        loadSavedData(); // Restore saved data first
+        updateDashboard();
+        updateTop10();
+        updateTrending();
+        
+        setInterval(updateDashboard, 20000); // 20 seconds loop
+    </script>
+</body>
+</html>
