@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Crypto Command Center V7 (Portfolio)</title>
+    <title>Crypto Command Center V8 (Balanced)</title>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
@@ -30,6 +30,7 @@
             flex-direction: column;
             align-items: center;
             min-height: 100vh;
+            overflow-x: hidden; /* Prevent horizontal scroll */
         }
 
         /* TICKER */
@@ -37,14 +38,15 @@
         .ticker { display: inline-block; animation: marquee 60s linear infinite; font-size: 0.8rem; color: var(--accent-gold); }
         @keyframes marquee { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
 
-        /* GRID LAYOUT */
+        /* GRID SYSTEM (Balanced) */
         .main-grid {
             display: grid;
-            grid-template-columns: 2fr 1fr; /* Left is wider */
+            grid-template-columns: 2fr 1fr; /* 66% Left, 33% Right */
             gap: 20px;
             width: 100%;
             max-width: 1400px;
             margin-top: 50px;
+            align-items: start; /* Important para gumana ang sticky */
         }
         @media (max-width: 1000px) { .main-grid { grid-template-columns: 1fr; } }
 
@@ -59,10 +61,10 @@
             margin-bottom: 20px;
         }
 
-        /* --- LEFT COLUMN: TERMINAL & LIST --- */
+        /* --- LEFT COLUMN --- */
         .left-col { display: flex; flex-direction: column; gap: 20px; }
-        
-        /* TERMINAL */
+
+        /* TERMINAL DESIGN */
         .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         .coin-identity { display: flex; align-items: center; gap: 15px; }
         .coin-identity img { width: 40px; height: 40px; border-radius: 50%; box-shadow: 0 0 10px rgba(255,255,255,0.1); }
@@ -73,60 +75,69 @@
         .stat-box { text-align: center; }
         .info-label { color: var(--text-muted); font-size: 0.75rem; display: block; margin-bottom: 5px; }
         .stat-val { font-weight: bold; font-size: 0.95rem; }
-        .chart-container { height: 350px; width: 100%; margin-bottom: 20px; }
+        .chart-container { height: 300px; width: 100%; margin-bottom: 20px; }
 
-        /* MARKET LIST */
-        .market-table { width: 100%; border-collapse: collapse; }
-        .market-table th { text-align: left; color: var(--text-muted); font-size: 0.8rem; padding: 10px; border-bottom: 1px solid var(--border-color); }
-        .market-table td { padding: 12px 10px; border-bottom: 1px solid #21262d; font-size: 0.9rem; vertical-align: middle; }
+        /* MARKET LIST (FIXED HEIGHT PARA PANTAY) */
+        .market-list-container {
+            max-height: 500px; /* Limit height */
+            overflow-y: auto;  /* Scroll inside only */
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .market-table { width: 100%; border-collapse: collapse; table-layout: fixed; /* Fixed columns */ }
+        
+        /* COLUMN WIDTHS (PARA PANTAY) */
+        .market-table th:nth-child(1) { width: 50px; }  /* Rank */
+        .market-table th:nth-child(2) { width: auto; }  /* Coin Name (Flexible) */
+        .market-table th:nth-child(3) { width: 140px; } /* Price */
+        .market-table th:nth-child(4) { width: 100px; } /* 24h % */
+        .market-table th:nth-child(5) { width: 120px; } /* Trend Graph */
+
+        .market-table th { 
+            text-align: left; color: var(--text-muted); font-size: 0.8rem; padding: 15px 10px; 
+            background: var(--panel-bg); /* Sticky Header bg */
+            position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--border-color);
+        }
+        .market-table td { padding: 12px 10px; border-bottom: 1px solid #21262d; font-size: 0.9rem; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
         .market-table tr { transition: background 0.2s; cursor: pointer; }
         .market-table tr:hover { background: var(--hover-bg); }
         .coin-col { display: flex; align-items: center; gap: 10px; font-weight: bold; }
         .coin-col img { width: 24px; height: 24px; border-radius: 50%; }
 
-        /* --- RIGHT COLUMN: PORTFOLIO --- */
-        .portfolio-form {
-            background: rgba(0,0,0,0.3);
-            padding: 15px;
-            border-radius: 10px;
-            margin-bottom: 20px;
+        /* --- RIGHT COLUMN (STICKY) --- */
+        .right-col {
+            position: sticky;
+            top: 70px; /* Didikit siya sa taas pag nag-scroll ka */
+            height: fit-content;
         }
+
+        /* PORTFOLIO FORM */
+        .portfolio-form { background: rgba(0,0,0,0.3); padding: 15px; border-radius: 10px; margin-bottom: 20px; }
         .form-group { margin-bottom: 10px; }
         .form-label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 5px; }
-        .form-input { 
-            width: 100%; background: var(--input-bg); border: 1px solid var(--border-color); 
-            color: white; padding: 10px; border-radius: 5px; font-family: inherit; box-sizing: border-box;
-        }
-        .btn-add {
-            width: 100%; background: var(--accent-green); color: white; border: none; 
-            padding: 12px; border-radius: 5px; font-weight: bold; cursor: pointer; margin-top: 10px;
-        }
+        .form-input { width: 100%; background: var(--input-bg); border: 1px solid var(--border-color); color: white; padding: 10px; border-radius: 5px; font-family: inherit; box-sizing: border-box; }
+        .btn-add { width: 100%; background: var(--accent-green); color: white; border: none; padding: 12px; border-radius: 5px; font-weight: bold; cursor: pointer; margin-top: 10px; }
         .btn-add:hover { filter: brightness(1.1); }
 
-        .portfolio-item {
-            background: var(--input-bg);
-            border: 1px solid var(--border-color);
-            padding: 15px;
-            border-radius: 10px;
-            margin-bottom: 10px;
-            position: relative;
-        }
+        .portfolio-item { background: var(--input-bg); border: 1px solid var(--border-color); padding: 15px; border-radius: 10px; margin-bottom: 10px; position: relative; }
         .p-header { display: flex; justify-content: space-between; margin-bottom: 10px; border-bottom: 1px solid #21262d; padding-bottom: 5px;}
         .p-name { font-weight: bold; color: var(--accent-gold); }
         .p-row { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 5px; }
-        .btn-del { position: absolute; top: 10px; right: 10px; background: none; border: none; cursor: pointer; font-size: 1rem; }
+        .btn-del { position: absolute; top: 10px; right: 10px; background: none; border: none; cursor: pointer; font-size: 1rem; color: #8b949e; }
+        .btn-del:hover { color: var(--accent-red); }
 
         /* UTILS */
-        .text-green { color: var(--accent-green); }
-        .text-red { color: var(--accent-red); }
-        .text-gray { color: var(--text-muted); }
+        .text-green { color: var(--accent-green); } .text-red { color: var(--accent-red); } .text-gray { color: var(--text-muted); }
         @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
         #loading-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: #0d1117; z-index: 999; display: flex; justify-content: center; align-items: center; transition: opacity 0.5s; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
     </style>
 </head>
 <body>
 
-    <div id="loading-overlay"><h1>INITIALIZING V7...</h1></div>
+    <div id="loading-overlay"><h1>INITIALIZING V8...</h1></div>
     <div class="ticker-wrap"><div class="ticker" id="trending-ticker">Loading Trends...</div></div>
 
     <div class="main-grid">
@@ -136,17 +147,11 @@
                 <div class="header">
                     <div class="coin-identity">
                         <img id="main-icon" src="" alt="">
-                        <div>
-                            <h2 id="main-name" style="margin:0; font-size: 1.2rem;">LOADING...</h2>
-                            <span id="main-symbol" class="text-gray" style="font-size: 0.8rem;">---</span>
-                        </div>
+                        <div><h2 id="main-name" style="margin:0; font-size: 1.2rem;">LOADING...</h2><span id="main-symbol" class="text-gray" style="font-size: 0.8rem;">---</span></div>
                     </div>
                     <span class="badge">● LIVE FEED</span>
                 </div>
-                <div style="text-align: center;">
-                    <div id="price">---</div>
-                    <div id="change-24h">--%</div>
-                </div>
+                <div style="text-align: center;"><div id="price">---</div><div id="change-24h">--%</div></div>
                 <div class="stats-grid">
                     <div class="stat-box"><span class="info-label">MARKET CAP</span><span id="mkt-cap" class="stat-val">--</span></div>
                     <div class="stat-box"><span class="info-label">24H VOLUME</span><span id="vol-24h" class="stat-val">--</span></div>
@@ -155,9 +160,10 @@
                 <div class="chart-container"><canvas id="mainChart"></canvas></div>
             </div>
 
-            <div class="panel">
-                <h3 style="color: var(--accent-gold); border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">📊 Top Market Movers</h3>
-                <div style="overflow-x: auto;">
+            <div class="panel" style="padding: 0; overflow: hidden;">
+                <h3 style="color: var(--accent-gold); padding: 20px; margin: 0; border-bottom: 1px solid var(--border-color);">📊 Market Overview (Top 20)</h3>
+                
+                <div class="market-list-container">
                     <table class="market-table">
                         <thead><tr><th>#</th><th>COIN</th><th>PRICE</th><th>24H %</th><th>7D TREND</th></tr></thead>
                         <tbody id="market-list"></tbody>
@@ -166,39 +172,35 @@
             </div>
         </div>
 
-        <div class="panel">
-            <h3 style="color: var(--accent-green); border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">💼 My Portfolio</h3>
-            
-            <div class="portfolio-form">
-                <div class="form-group">
-                    <label class="form-label">Selected Asset</label>
-                    <input type="text" id="p-asset-name" class="form-input" readonly value="Bitcoin">
-                    <input type="hidden" id="p-asset-id" value="bitcoin">
-                    <input type="hidden" id="p-current-price">
+        <div class="right-col">
+            <div class="panel">
+                <h3 style="color: var(--accent-green); border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">💼 My Portfolio</h3>
+                
+                <div class="portfolio-form">
+                    <div class="form-group">
+                        <label class="form-label">Asset</label>
+                        <input type="text" id="p-asset-name" class="form-input" readonly value="Bitcoin" style="color: var(--accent-gold); font-weight:bold;">
+                        <input type="hidden" id="p-asset-id" value="bitcoin">
+                        <input type="hidden" id="p-current-price">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Invested (PHP)</label>
+                        <input type="number" id="p-invested" class="form-input" placeholder="Ex: 100">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Buy Price (PHP)</label>
+                        <input type="number" id="p-buy-price" class="form-input" placeholder="Entry Price">
+                    </div>
+                    <button class="btn-add" onclick="addToPortfolio()">+ ADD POSITION</button>
                 </div>
-                <div class="form-group">
-                    <label class="form-label">Invested Amount (PHP)</label>
-                    <input type="number" id="p-invested" class="form-input" placeholder="Ex: 100">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Buy Price (PHP)</label>
-                    <input type="number" id="p-buy-price" class="form-input" placeholder="Price when you bought">
-                </div>
-                <button class="btn-add" onclick="addToPortfolio()">+ ADD TRANSACTION</button>
-            </div>
 
-            <div id="portfolio-container">
-                <div style="text-align:center; color:gray; font-size:0.8rem;">No assets added yet.</div>
-            </div>
-            
-            <div style="margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 10px;">
-                <div class="p-row">
-                    <span>TOTAL EQUITY:</span>
-                    <span id="total-equity" style="font-weight:bold; font-size: 1.2rem;">₱0.00</span>
+                <div id="portfolio-container" style="max-height: 300px; overflow-y: auto;">
+                    <div style="text-align:center; color:gray; font-size:0.8rem; padding: 20px;">No positions open.</div>
                 </div>
-                <div class="p-row">
-                    <span>TOTAL PNL:</span>
-                    <span id="total-pnl">₱0.00</span>
+                
+                <div style="margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 15px;">
+                    <div class="p-row"><span>TOTAL EQUITY:</span><span id="total-equity" style="font-weight:bold; font-size: 1.2rem;">₱0.00</span></div>
+                    <div class="p-row"><span>NET PNL:</span><span id="total-pnl">₱0.00</span></div>
                 </div>
             </div>
         </div>
@@ -209,145 +211,96 @@
         // --- STATE ---
         let currentCoinId = localStorage.getItem('lastCoinId') || 'bitcoin';
         let portfolio = JSON.parse(localStorage.getItem('myPortfolio')) || [];
-        let globalMarketData = []; // Store fetched data here
+        let globalMarketData = [];
 
-        const MARKETS_API = `https://api.coingecko.com/api/v3/coins/markets?vs_currency=php&order=market_cap_desc&per_page=15&page=1&sparkline=true&price_change_percentage=24h`;
+        // Increase to top 20 para mas sulit ang scroll
+        const MARKETS_API = `https://api.coingecko.com/api/v3/coins/markets?vs_currency=php&order=market_cap_desc&per_page=20&page=1&sparkline=true&price_change_percentage=24h`;
         const TRENDING_API = 'https://api.coingecko.com/api/v3/search/trending';
 
-        // --- CHART SETUP ---
+        // --- CHART ---
         let mainChartInstance = null;
         const ctx = document.getElementById('mainChart').getContext('2d');
-        
         function initChart() {
             const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-            gradient.addColorStop(0, 'rgba(63, 185, 80, 0.4)');
-            gradient.addColorStop(1, 'rgba(0,0,0,0)');
-
-            mainChartInstance = new Chart(ctx, {
-                type: 'line',
-                data: { labels: [], datasets: [{ label: 'Price', data: [], borderColor: '#3fb950', backgroundColor: gradient, borderWidth: 2, tension: 0.4, fill: true, pointRadius: 0 }] },
-                options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' }, scales: { x: { display: false }, y: { display: true, position: 'right', grid: { color: '#21262d' } } }, plugins: { legend: { display: false } }, animation: { duration: 1000 } }
-            });
+            gradient.addColorStop(0, 'rgba(63, 185, 80, 0.4)'); gradient.addColorStop(1, 'rgba(0,0,0,0)');
+            mainChartInstance = new Chart(ctx, { type: 'line', data: { labels: [], datasets: [{ label: 'Price', data: [], borderColor: '#3fb950', backgroundColor: gradient, borderWidth: 2, tension: 0.4, fill: true, pointRadius: 0 }] }, options: { responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' }, scales: { x: { display: false }, y: { display: true, position: 'right', grid: { color: '#21262d' } } }, plugins: { legend: { display: false } }, animation: { duration: 1000 } } });
         }
 
-        // --- PORTFOLIO LOGIC ---
+        // --- PORTFOLIO ---
         function addToPortfolio() {
             const id = document.getElementById('p-asset-id').value;
             const name = document.getElementById('p-asset-name').value;
             const invested = parseFloat(document.getElementById('p-invested').value);
             const buyPrice = parseFloat(document.getElementById('p-buy-price').value);
 
-            if (!invested || !buyPrice) return alert("Please enter Amount and Buy Price!");
+            if (!invested || !buyPrice) return alert("Lagay ka muna amount boss!");
 
-            const newItem = {
-                id: id,
-                name: name,
-                invested: invested,
-                buyPrice: buyPrice,
-                timestamp: Date.now()
-            };
-
-            portfolio.push(newItem);
-            savePortfolio();
-            renderPortfolio();
-            
-            // Reset inputs
-            document.getElementById('p-invested').value = '';
-            document.getElementById('p-buy-price').value = '';
+            portfolio.push({ id, name, invested, buyPrice, timestamp: Date.now() });
+            savePortfolio(); renderPortfolio();
+            document.getElementById('p-invested').value = ''; document.getElementById('p-buy-price').value = '';
         }
 
         function removePortfolioItem(index) {
-            if(confirm("Delete this transaction?")) {
-                portfolio.splice(index, 1);
-                savePortfolio();
-                renderPortfolio();
-            }
+            if(confirm("Sure ka delete na to?")) { portfolio.splice(index, 1); savePortfolio(); renderPortfolio(); }
         }
 
-        function savePortfolio() {
-            localStorage.setItem('myPortfolio', JSON.stringify(portfolio));
-        }
+        function savePortfolio() { localStorage.setItem('myPortfolio', JSON.stringify(portfolio)); }
 
         function renderPortfolio() {
             const container = document.getElementById('portfolio-container');
             if (portfolio.length === 0) {
-                container.innerHTML = '<div style="text-align:center; color:gray; font-size:0.8rem;">No assets added yet.</div>';
-                document.getElementById('total-equity').innerText = "₱0.00";
-                document.getElementById('total-pnl').innerText = "₱0.00";
+                container.innerHTML = '<div style="text-align:center; color:gray; font-size:0.8rem; padding: 20px;">No positions open.</div>';
+                document.getElementById('total-equity').innerText = "₱0.00"; document.getElementById('total-pnl').innerText = "₱0.00";
                 return;
             }
-
             container.innerHTML = '';
-            let totalEquity = 0;
-            let totalInvested = 0;
+            let totalEquity = 0; let totalInvested = 0;
 
             portfolio.forEach((item, index) => {
-                // Find current price from global data
                 const liveCoin = globalMarketData.find(c => c.id === item.id);
-                const currentPrice = liveCoin ? liveCoin.current_price : item.buyPrice; // Fallback
+                const currentPrice = liveCoin ? liveCoin.current_price : item.buyPrice;
                 
-                // Math
                 const holdings = item.invested / item.buyPrice;
                 const currentValue = holdings * currentPrice;
                 const pnl = currentValue - item.invested;
                 const pnlPercent = (pnl / item.invested) * 100;
                 
-                totalEquity += currentValue;
-                totalInvested += item.invested;
+                totalEquity += currentValue; totalInvested += item.invested;
+                const colorClass = pnl >= 0 ? 'text-green' : 'text-red'; const sign = pnl >= 0 ? '+' : '';
 
-                const colorClass = pnl >= 0 ? 'text-green' : 'text-red';
-                const sign = pnl >= 0 ? '+' : '';
-
-                const html = `
+                container.innerHTML += `
                     <div class="portfolio-item">
-                        <div class="p-header">
-                            <span class="p-name">${item.name}</span>
-                            <button class="btn-del" onclick="removePortfolioItem(${index})">×</button>
-                        </div>
+                        <div class="p-header"><span class="p-name">${item.name}</span><button class="btn-del" onclick="removePortfolioItem(${index})">×</button></div>
                         <div class="p-row"><span>Invested:</span><span>${formatMoney(item.invested)}</span></div>
                         <div class="p-row"><span>Value:</span><span style="font-weight:bold">${formatMoney(currentValue)}</span></div>
                         <div class="p-row"><span>P/L:</span><span class="${colorClass}">${sign}${formatMoney(pnl)} (${sign}${pnlPercent.toFixed(2)}%)</span></div>
-                    </div>
-                `;
-                container.innerHTML += html;
+                    </div>`;
             });
-
-            // Update Totals
             const totalPnL = totalEquity - totalInvested;
             document.getElementById('total-equity').innerText = formatMoney(totalEquity);
-            
-            const totalEl = document.getElementById('total-pnl');
-            totalEl.innerText = `${totalPnL >= 0 ? '+' : ''}${formatMoney(totalPnL)}`;
-            totalEl.className = totalPnL >= 0 ? 'text-green' : 'text-red';
+            const totalEl = document.getElementById('total-pnl'); totalEl.innerText = `${totalPnL >= 0 ? '+' : ''}${formatMoney(totalPnL)}`; totalEl.className = totalPnL >= 0 ? 'text-green' : 'text-red';
         }
 
-        // --- CORE FUNCTIONS ---
-        
+        // --- CORE ---
         async function refreshData() {
             try {
                 const response = await fetch(MARKETS_API);
                 const data = await response.json();
-                globalMarketData = data; // Save for portfolio calculation
+                globalMarketData = data;
                 
                 renderMarketList(data);
-                
-                // Update Main Dashboard
                 const selectedCoin = data.find(c => c.id === currentCoinId) || data[0];
                 updateMainDashboard(selectedCoin);
-                
-                // Update Portfolio with new prices
                 renderPortfolio();
                 
                 document.getElementById('loading-overlay').style.opacity = '0';
                 setTimeout(() => document.getElementById('loading-overlay').remove(), 500);
-
             } catch (error) { console.error("Data Error:", error); }
         }
 
         function renderMarketList(coins) {
-            const tbody = document.getElementById('market-list');
-            tbody.innerHTML = '';
-            coins.forEach((coin) => {
+            const tbody = document.getElementById('market-list'); tbody.innerHTML = '';
+            coins.forEach((coin, i) => {
                 const isUp = coin.price_change_percentage_24h >= 0;
                 const sparklineSVG = generateSparkline(coin.sparkline_in_7d.price, isUp);
                 const row = document.createElement('tr');
@@ -356,13 +309,10 @@
                     <td class="coin-col"><img src="${coin.image}">${coin.symbol.toUpperCase()}</td>
                     <td>${formatMoney(coin.current_price)}</td>
                     <td class="${isUp ? 'text-green' : 'text-red'}">${coin.price_change_percentage_24h.toFixed(2)}%</td>
-                    <td>${sparklineSVG}</td>
-                `;
+                    <td>${sparklineSVG}</td>`;
                 row.onclick = () => {
-                    currentCoinId = coin.id;
-                    localStorage.setItem('lastCoinId', coin.id);
-                    updateMainDashboard(coin);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    currentCoinId = coin.id; localStorage.setItem('lastCoinId', coin.id);
+                    updateMainDashboard(coin); window.scrollTo({ top: 0, behavior: 'smooth' });
                 };
                 tbody.appendChild(row);
             });
@@ -376,57 +326,30 @@
             document.getElementById('mkt-cap').innerText = "₱" + (coin.market_cap / 1e9).toFixed(2) + "B";
             document.getElementById('vol-24h').innerText = "₱" + (coin.total_volume / 1e9).toFixed(2) + "B";
             document.getElementById('ath-val').innerText = formatMoney(coin.ath);
-
-            const changeEl = document.getElementById('change-24h');
-            const isUp = coin.price_change_percentage_24h >= 0;
+            const changeEl = document.getElementById('change-24h'); const isUp = coin.price_change_percentage_24h >= 0;
             changeEl.innerText = `${isUp ? '▲' : '▼'} ${coin.price_change_percentage_24h.toFixed(2)}% (24h)`;
-            changeEl.className = isUp ? 'text-green' : 'text-red';
-            changeEl.style.background = isUp ? 'rgba(63, 185, 80, 0.1)' : 'rgba(248, 81, 73, 0.1)';
+            changeEl.className = isUp ? 'text-green' : 'text-red'; changeEl.style.background = isUp ? 'rgba(63, 185, 80, 0.1)' : 'rgba(248, 81, 73, 0.1)';
             document.getElementById('price').style.color = isUp ? '#3fb950' : '#f85149';
+            
+            document.getElementById('p-asset-id').value = coin.id; document.getElementById('p-asset-name').value = coin.name; document.getElementById('p-current-price').value = coin.current_price;
 
-            // Auto-fill Portfolio Form
-            document.getElementById('p-asset-id').value = coin.id;
-            document.getElementById('p-asset-name').value = coin.name;
-            document.getElementById('p-current-price').value = coin.current_price;
-
-            // Chart Update
             const history = coin.sparkline_in_7d.price;
-            mainChartInstance.data.labels = history.map((_, i) => i);
-            mainChartInstance.data.datasets[0].data = history;
-            mainChartInstance.data.datasets[0].borderColor = isUp ? '#3fb950' : '#f85149';
-            const gradient = ctx.createLinearGradient(0, 0, 0, 300);
-            gradient.addColorStop(0, isUp ? 'rgba(63, 185, 80, 0.4)' : 'rgba(248, 81, 73, 0.4)');
-            gradient.addColorStop(1, 'rgba(0,0,0,0)');
-            mainChartInstance.data.datasets[0].backgroundColor = gradient;
-            mainChartInstance.update();
+            mainChartInstance.data.labels = history.map((_, i) => i); mainChartInstance.data.datasets[0].data = history; mainChartInstance.data.datasets[0].borderColor = isUp ? '#3fb950' : '#f85149';
+            const gradient = ctx.createLinearGradient(0, 0, 0, 300); gradient.addColorStop(0, isUp ? 'rgba(63, 185, 80, 0.4)' : 'rgba(248, 81, 73, 0.4)'); gradient.addColorStop(1, 'rgba(0,0,0,0)');
+            mainChartInstance.data.datasets[0].backgroundColor = gradient; mainChartInstance.update();
         }
 
-        function generateSparkline(priceArray, isUp) {
-            const w = 100, h = 35;
-            const min = Math.min(...priceArray), max = Math.max(...priceArray);
-            const range = max - min || 1;
-            let path = `M 0,${h - ((priceArray[0] - min) / range * h)} `;
-            priceArray.forEach((p, i) => path += `L ${i * (w / (priceArray.length - 1))},${h - ((p - min) / range * h)} `);
+        function generateSparkline(arr, isUp) {
+            const w = 100, h = 35; const min = Math.min(...arr), max = Math.max(...arr); const range = max - min || 1;
+            let path = `M 0,${h - ((arr[0] - min) / range * h)} `;
+            arr.forEach((p, i) => path += `L ${i * (w / (arr.length - 1))},${h - ((p - min) / range * h)} `);
             return `<svg width="${w}" height="${h}" fill="none"><path d="${path}" stroke="${isUp ? '#3fb950' : '#f85149'}" stroke-width="2" /></svg>`;
         }
 
-        async function updateTrending() {
-            try {
-                const r = await fetch(TRENDING_API);
-                const d = await r.json();
-                const t = d.coins.map(c => `🔥 ${c.item.symbol} #${c.item.market_cap_rank}`).join(' &nbsp;&nbsp;&nbsp;&nbsp; ');
-                document.getElementById('trending-ticker').innerHTML = t + ' &nbsp;&nbsp;&nbsp;&nbsp; ' + t;
-            } catch (e) { console.error(e); }
-        }
-
+        async function updateTrending() { try { const r = await fetch(TRENDING_API); const d = await r.json(); const t = d.coins.map(c => `🔥 ${c.item.symbol} #${c.item.market_cap_rank}`).join(' &nbsp;&nbsp;&nbsp;&nbsp; '); document.getElementById('trending-ticker').innerHTML = t + ' &nbsp;&nbsp;&nbsp;&nbsp; ' + t; } catch (e) {} }
         function formatMoney(a) { return a.toLocaleString('en-PH', { style: 'currency', currency: 'PHP', minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
-        // --- INIT ---
-        initChart();
-        refreshData();
-        updateTrending();
-        setInterval(refreshData, 30000); 
-
+        initChart(); refreshData(); updateTrending(); setInterval(refreshData, 30000);
     </script>
 </body>
 </html>
